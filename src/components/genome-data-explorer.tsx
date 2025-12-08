@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Button } from './ui/button';
 import { Link } from 'react-router-dom';
 
@@ -29,22 +29,22 @@ interface GenerationData {
 // Sample Data Generator
 const generateSampleData = (generations: number = 10): GenerationData[] => {
   const data: GenerationData[] = [];
-  let orgCounter = 0;
+  let orgCounter: number = 0;
   
   for (let gen = 0; gen < generations; gen++) {
-    const popSize = gen === 0 ? 5 : 8;
+    const popSize: number = gen === 0 ? 5 : 8;
     const organisms: Organism[] = [];
     
     for (let i = 0; i < popSize; i++) {
-      const parentIds = gen === 0 ? [] : [
+      const parentIds: string[] = gen === 0 ? [] : [
         `org_${Math.floor(Math.random() * data[gen - 1].organisms.length) + (orgCounter - data[gen - 1].organisms.length)}`
       ];
       
-      const genome = Array.from({ length: 5 }, () => 
+      const genome: number[] = Array.from({ length: 5 }, () => 
         gen === 0 ? Math.random() : Math.random() * 0.3 + 0.5
       );
       
-      const fitness = genome.reduce((sum, val) => sum + val, 0) * 20 + Math.random() * 10;
+      const fitness: number = genome.reduce((sum: number, val: number) => sum + val, 0) * 20 + Math.random() * 10;
       
       const mutations: Mutation[] = gen > 0 ? [{
         geneIndex: Math.floor(Math.random() * 5),
@@ -63,8 +63,8 @@ const generateSampleData = (generations: number = 10): GenerationData[] => {
       });
     }
     
-    const avgFitness = organisms.reduce((sum, org) => sum + org.fitness, 0) / organisms.length;
-    const maxFitness = Math.max(...organisms.map(org => org.fitness));
+    const avgFitness: number = organisms.reduce((sum: number, org: Organism) => sum + org.fitness, 0) / organisms.length;
+    const maxFitness: number = Math.max(...organisms.map((org: Organism) => org.fitness));
     
     data.push({ generation: gen, organisms, avgFitness, maxFitness });
   }
@@ -73,16 +73,20 @@ const generateSampleData = (generations: number = 10): GenerationData[] => {
 };
 
 // Main Component
-export const GenomeDataExplorer = () => {
-  const [data, setData] = useState<GenerationData[]>([]);
-  const [selectedGen, setSelectedGen] = useState(0);
+export const GenomeDataExplorer: React.FC = () => {
+  const [data] = useState<GenerationData[]>(() => generateSampleData(10));
+  const [selectedGen, setSelectedGen] = useState<number>(0);
   const [selectedOrg, setSelectedOrg] = useState<Organism | null>(null);
   
-  useEffect(() => {
-    setData(generateSampleData(10));
-  }, []);
+  const currentGeneration: GenerationData | undefined = data[selectedGen];
   
-  const currentGeneration = data[selectedGen];
+  const handleGenerationChange = (e: React.ChangeEvent<HTMLInputElement>): void => {
+    setSelectedGen(Number(e.target.value));
+  };
+  
+  const handleOrganismSelect = (org: Organism): void => {
+    setSelectedOrg(org);
+  };
   
   return (
     <div className="p-6 bg-gray-900 text-white min-h-screen">
@@ -102,7 +106,7 @@ export const GenomeDataExplorer = () => {
           min="0"
           max={data.length - 1}
           value={selectedGen}
-          onChange={(e) => setSelectedGen(Number(e.target.value))}
+          onChange={handleGenerationChange}
           className="w-full"
         />
       </div>
@@ -130,10 +134,10 @@ export const GenomeDataExplorer = () => {
         <div>
           <h2 className="text-xl font-bold mb-4">Organisms in Generation {selectedGen}</h2>
           <div className="space-y-2 max-h-96 overflow-y-auto">
-            {currentGeneration?.organisms.map((org) => (
+            {currentGeneration?.organisms.map((org: Organism) => (
               <button
                 key={org.id}
-                onClick={() => setSelectedOrg(org)}
+                onClick={() => handleOrganismSelect(org)}
                 className={`w-full text-left p-3 rounded transition-colors ${
                   selectedOrg?.id === org.id
                     ? 'bg-blue-600'
@@ -163,7 +167,7 @@ export const GenomeDataExplorer = () => {
               <div>
                 <div className="text-sm text-gray-400 mb-2">Genome</div>
                 <div className="flex gap-2">
-                  {selectedOrg.genome.map((gene, idx) => (
+                  {selectedOrg.genome.map((gene: number, idx: number) => (
                     <div key={idx} className="flex-1">
                       <div className="text-xs text-gray-400 mb-1">Gene {idx}</div>
                       <div className="bg-gray-700 rounded h-20 relative overflow-hidden">
@@ -189,7 +193,7 @@ export const GenomeDataExplorer = () => {
                 <div className="text-sm text-gray-400 mb-2">Mutations</div>
                 {selectedOrg.mutations.length > 0 ? (
                   <div className="space-y-2">
-                    {selectedOrg.mutations.map((mut, idx) => (
+                    {selectedOrg.mutations.map((mut: Mutation, idx: number) => (
                       <div key={idx} className="bg-gray-700 p-2 rounded text-sm">
                         <div>Gene {mut.geneIndex}: {mut.oldValue.toFixed(3)} → {mut.newValue.toFixed(3)}</div>
                         <div className="text-xs text-gray-400">Generation {mut.generation}</div>

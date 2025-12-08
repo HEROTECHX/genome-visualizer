@@ -12,13 +12,27 @@ interface TreeNode {
   parentId?: string;
 }
 
+// Extended node type with position data
+interface PositionedNode extends TreeNode {
+  x: number;
+  y: number;
+}
+
+// SVG margin configuration
+interface Margin {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+}
+
 // Generate sample tree data
 const generateTreeData = (): TreeNode => {
   let idCounter = 0;
   
   const createNode = (gen: number, parentFitness: number = 50): TreeNode => {
-    const genome = Array.from({ length: 5 }, () => Math.random());
-    const fitness = parentFitness + (Math.random() - 0.3) * 20;
+    const genome: number[] = Array.from({ length: 5 }, () => Math.random());
+    const fitness: number = parentFitness + (Math.random() - 0.3) * 20;
     
     const node: TreeNode = {
       id: `org_${idCounter++}`,
@@ -29,9 +43,9 @@ const generateTreeData = (): TreeNode => {
     };
     
     if (gen < 5) {
-      const numChildren = Math.floor(Math.random() * 3) + 1;
+      const numChildren: number = Math.floor(Math.random() * 3) + 1;
       for (let i = 0; i < numChildren; i++) {
-        const child = createNode(gen + 1, node.fitness);
+        const child: TreeNode = createNode(gen + 1, node.fitness);
         child.parentId = node.id;
         node.children.push(child);
       }
@@ -43,23 +57,18 @@ const generateTreeData = (): TreeNode => {
   return createNode(0);
 };
 
-export const PhylogeneticTree = () => {
+export const PhylogeneticTree: React.FC = () => {
   const svgRef = useRef<SVGSVGElement>(null);
-  const [treeData, setTreeData] = useState<TreeNode | null>(null);
+  const [treeData, setTreeData] = useState<TreeNode>(() => generateTreeData());
   const [selectedNode, setSelectedNode] = useState<TreeNode | null>(null);
   const [hoveredNode, setHoveredNode] = useState<TreeNode | null>(null);
   
   useEffect(() => {
-    setTreeData(generateTreeData());
-  }, []);
-  
-  useEffect(() => {
-    if (!svgRef.current || !treeData) return;
+    if (!svgRef.current) return;
     
-    const svg = svgRef.current;
-    const width = 800;
-    const height = 600;
-    const margin = { top: 20, right: 120, bottom: 20, left: 40 };
+    const svg: SVGSVGElement = svgRef.current;
+    const width: number = 800;
+    const margin: Margin = { top: 20, right: 120, bottom: 20, left: 40 };
     
     // Clear previous content
     while (svg.firstChild) {
@@ -67,21 +76,20 @@ export const PhylogeneticTree = () => {
     }
     
     // Create SVG group
-    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    const g: SVGGElement = document.createElementNS('http://www.w3.org/2000/svg', 'g');
     g.setAttribute('transform', `translate(${margin.left},${margin.top})`);
     svg.appendChild(g);
     
     // Flatten tree to get all nodes with positions
-    const nodes: Array<TreeNode & { x: number; y: number }> = [];
-    const levelWidth = (width - margin.left - margin.right) / 6;
+    const nodes: PositionedNode[] = [];
     
-    const traverse = (node: TreeNode, x: number, y: number, xOffset: number) => {
+    const traverse = (node: TreeNode, x: number, y: number, xOffset: number): void => {
       nodes.push({ ...node, x, y });
       
-      const childSpacing = xOffset / (node.children.length + 1);
-      node.children.forEach((child, i) => {
-        const childX = x - xOffset / 2 + childSpacing * (i + 1);
-        const childY = y + 100;
+      const childSpacing: number = xOffset / (node.children.length + 1);
+      node.children.forEach((child: TreeNode, i: number) => {
+        const childX: number = x - xOffset / 2 + childSpacing * (i + 1);
+        const childY: number = y + 100;
         traverse(child, childX, childY, xOffset * 0.5);
       });
     };
@@ -89,11 +97,11 @@ export const PhylogeneticTree = () => {
     traverse(treeData, (width - margin.left - margin.right) / 2, 0, 400);
     
     // Draw links (edges)
-    nodes.forEach(node => {
-      node.children.forEach(child => {
-        const childNode = nodes.find(n => n.id === child.id);
+    nodes.forEach((node: PositionedNode) => {
+      node.children.forEach((child: TreeNode) => {
+        const childNode: PositionedNode | undefined = nodes.find((n: PositionedNode) => n.id === child.id);
         if (childNode) {
-          const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+          const line: SVGLineElement = document.createElementNS('http://www.w3.org/2000/svg', 'line');
           line.setAttribute('x1', node.x.toString());
           line.setAttribute('y1', (node.y + 20).toString());
           line.setAttribute('x2', childNode.x.toString());
@@ -106,38 +114,38 @@ export const PhylogeneticTree = () => {
     });
     
     // Draw nodes
-    nodes.forEach(node => {
-      const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    nodes.forEach((node: PositionedNode) => {
+      const group: SVGGElement = document.createElementNS('http://www.w3.org/2000/svg', 'g');
       group.setAttribute('transform', `translate(${node.x},${node.y})`);
       group.style.cursor = 'pointer';
       
       // Node circle
-      const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      const circle: SVGCircleElement = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
       circle.setAttribute('r', '15');
-      const fitnessColor = `hsl(${node.fitness * 1.2}, 70%, 50%)`;
+      const fitnessColor: string = `hsl(${node.fitness * 1.2}, 70%, 50%)`;
       circle.setAttribute('fill', fitnessColor);
       circle.setAttribute('stroke', selectedNode?.id === node.id ? '#fff' : '#1F2937');
       circle.setAttribute('stroke-width', selectedNode?.id === node.id ? '3' : '2');
       
       // Hover effect
-      group.addEventListener('mouseenter', () => {
+      group.addEventListener('mouseenter', (): void => {
         circle.setAttribute('r', '18');
         setHoveredNode(node);
       });
       
-      group.addEventListener('mouseleave', () => {
+      group.addEventListener('mouseleave', (): void => {
         circle.setAttribute('r', '15');
         setHoveredNode(null);
       });
       
-      group.addEventListener('click', () => {
+      group.addEventListener('click', (): void => {
         setSelectedNode(node);
       });
       
       group.appendChild(circle);
       
       // Generation label
-      const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      const text: SVGTextElement = document.createElementNS('http://www.w3.org/2000/svg', 'text');
       text.setAttribute('text-anchor', 'middle');
       text.setAttribute('dy', '4');
       text.setAttribute('fill', '#fff');
@@ -150,6 +158,10 @@ export const PhylogeneticTree = () => {
     });
     
   }, [treeData, selectedNode]);
+  
+  const handleGenerateNewTree = (): void => {
+    setTreeData(generateTreeData());
+  };
   
   return (
     <div className="p-6 bg-gray-900 text-white min-h-screen">
@@ -165,7 +177,7 @@ export const PhylogeneticTree = () => {
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-xl font-semibold">Evolutionary Tree</h2>
               <button
-                onClick={() => setTreeData(generateTreeData())}
+                onClick={handleGenerateNewTree}
                 className="px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded text-sm"
               >
                 Generate New Tree
@@ -256,7 +268,7 @@ export const PhylogeneticTree = () => {
                 <div>
                   <div className="text-xs text-gray-400 mb-2">Genome</div>
                   <div className="grid grid-cols-5 gap-1">
-                    {selectedNode.genome.map((gene, idx) => (
+                    {selectedNode.genome.map((gene: number, idx: number) => (
                       <div key={idx}>
                         <div className="text-xs text-center mb-1">{idx}</div>
                         <div className="bg-gray-700 h-16 rounded relative overflow-hidden">
